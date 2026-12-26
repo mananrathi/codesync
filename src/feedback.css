@@ -1,0 +1,51 @@
+dialog.feedback {
+  width: min(92vw, 430px);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 26px;
+  border-radius: 20px;
+  box-shadow: 0 22px 90px #06041266;
+}
+.feedback strong {
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+.feedback h2 {
+  margin: 14px 0 8px;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.feedback p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.feedback div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.feedback button {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.feedback .accept {
+  background: var(--accent);
+  color: var(--bg);
+}
+.feedback textarea {
+  width: 100%;
+  height: 110px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 12px;
+  color: inherit;
+  margin-top: 12px;
+}

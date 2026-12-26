@@ -1,3 +1,8 @@
+import { notice } from "./feedback";
+import { SignIn, Rooms, restore, accountName } from "./account";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import { UserRound } from "lucide-react";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -20,7 +25,7 @@ import "@fontsource-variable/plus-jakarta-sans/index.css";
 import "@fontsource-variable/jetbrains-mono/index.css";
 import "./style.css";
 import type { Room } from "./Editor";
-const Editor = lazy(() => import("./Editor"));
+const Editor = lazy(() => import("./Session"));
 const invite = () => location.hash.split("/join/")[1] || "";
 function Preview() {
   const [copied, set] = useState(false);
@@ -68,7 +73,10 @@ function Preview() {
               set(true);
               setTimeout(() => set(false), 1800);
             } catch {
-              alert("Select and copy the example manually.");
+              void notice(
+                "Select and copy the example manually.",
+                "Clipboard unavailable",
+              );
             }
           }}
         >
@@ -121,6 +129,54 @@ function Waves() {
   );
 }
 function App() {
+  const [user, identify] = useState<User | null>(null);
+  const [ready, mark] = useState(false);
+  const [authError, authFail] = useState("");
+  const [back, remember] = useState("");
+  useEffect(() => {
+    let active = true;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      identify(session?.user ?? null);
+      if (event === "SIGNED_OUT") {
+        setRoom(null);
+        setName("");
+        open("");
+        localStorage.removeItem("displayName");
+        history.replaceState(null, "", location.pathname);
+      }
+    });
+    async function init() {
+      const result = await restore();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+      const current = session?.user ?? null;
+      identify(current);
+      if (current && !current.is_anonymous)
+        setName(
+          localStorage.getItem("name:" + current.id) || accountName(current),
+        );
+      if (result) {
+        if (result.code) setCode(result.code);
+        if (result.error) {
+          authFail(result.error);
+          remember(result.mode);
+          open("Account");
+        } else open(result.mode);
+      }
+      mark(true);
+    }
+    init().catch(() => {
+      authFail("Could not restore this session.");
+      mark(true);
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
   const [light, theme] = useState(localStorage.theme === "light");
   const [name, setName] = useState(localStorage.displayName || "");
   const [code, setCode] = useState(invite);
@@ -134,10 +190,10 @@ function App() {
     localStorage.theme = light ? "light" : "dark";
   }, [light]);
   useEffect(() => {
-    if (mode) dialog.current?.showModal();
+    if (ready && mode) dialog.current?.showModal();
     else dialog.current?.close();
     fail("");
-  }, [mode]);
+  }, [mode, ready]);
   useEffect(() => {
     function onHash() {
       if (!room && invite()) {
@@ -152,7 +208,6 @@ function App() {
     wait(true);
     fail("");
     try {
-      const { supabase } = await import("./supabase");
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -167,7 +222,9 @@ function App() {
             })
           : await supabase.rpc("join_room", { invite: code.trim() });
       if (error) throw error;
-      localStorage.displayName = name.trim();
+      if (session?.user && !session.user.is_anonymous)
+        localStorage.setItem("name:" + session.user.id, name.trim());
+      else localStorage.displayName = name.trim();
       setCode(data.code);
       open("");
       setRoom(data);
@@ -187,6 +244,7 @@ function App() {
       {light ? <Moon /> : <Sun />}
     </button>
   );
+  if (!ready) return <p className="loading">Opening CodeSync…</p>;
   if (room)
     return (
       <Suspense fallback={<p className="loading">Opening editor…</p>}>
@@ -218,6 +276,17 @@ function App() {
           <Github /> GitHub <ArrowUpRight size={15} />
         </a>
         {toggle}
+        <button
+          className="accountButton"
+          onClick={() => {
+            remember("");
+            authFail("");
+            open("Account");
+          }}
+        >
+          <UserRound />
+          <span>{user ? "My rooms" : "Sign in"}</span>
+        </button>
       </nav>
       <main className="hero">
         <Waves />
@@ -232,8 +301,8 @@ function App() {
             starts <span>together.</span>
           </h1>
           <p>
-            Share a link and write Python together. See every edit and cursor as
-            it happens.
+            Share a link and code together in five languages. See every edit and
+            cursor as it happens.
           </p>
           <div className="actions">
             <button className="primary" onClick={() => open("Create")}>
@@ -269,13 +338,19 @@ function App() {
         ))}
       </section>
       <footer>
-        <div>Built by <strong>Madhusudhan Rathi</strong></div>
+        <div>
+          Built by <strong>Madhusudhan Rathi</strong>
+        </div>
         <span className="spacer" />
-        <div><strong>Shiv Nadar University</strong></div>
+        <div>
+          <strong>Shiv Nadar University</strong>
+        </div>
+        <div className="policyLinks"><a href={import.meta.env.BASE_URL+"privacy.html"}>Privacy Policy</a><a href={import.meta.env.BASE_URL+"terms.html"}>Terms of Service</a></div>
         <small>© 2026 Madhusudhan Rathi. All rights reserved.</small>
       </footer>
       <dialog
         ref={dialog}
+        className={mode === "Account" && user ? "dashboard" : ""}
         onCancel={(e) => {
           e.preventDefault();
           if (!busy) open("");
@@ -284,11 +359,17 @@ function App() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            enter();
+            if (mode !== "Account") enter();
           }}
         >
           <div className="row">
-            <h2>{mode} a room</h2>
+            <h2>
+              {mode === "Account"
+                ? user
+                  ? "Dashboard"
+                  : "Sign in"
+                : mode + " a room"}
+            </h2>
             <span className="spacer" />
             <button
               type="button"
@@ -300,42 +381,96 @@ function App() {
               <X />
             </button>
           </div>
-          <label>
-            Your name
-            <input
-              autoFocus
-              required
-              maxLength={30}
-              value={name}
-              placeholder="Display name"
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          {mode === "Join" && (
-            <label>
-              Room code
-              <input
-                required
-                placeholder="Paste a code or invite link"
-                value={code}
-                onChange={(e) =>
-                  setCode(e.target.value.split("/join/").pop() || "")
+          {mode === "Account" ? (
+            <>
+              {authError && <p role="alert">{authError}</p>}
+              {user && (
+                <Rooms
+                  user={user}
+                  join={(s) => {
+                    setCode(s);
+                    open("Join");
+                  }}
+                  logout={async () => {
+                    const { error } = await supabase.auth.signOut({
+                      scope: "local",
+                    });
+                    if (error) authFail(error.message);
+                  }}
+                />
+              )}
+              {(!user || user.is_anonymous) && (
+                <SignIn user={user} mode={back || "Account"} code={code} />
+              )}
+              <button
+                type="button"
+                className="primary"
+                onClick={() => open(back && back !== "Account" ? back : "")}
+              >
+                {back && back !== "Account"
+                  ? "Back to room"
+                  : !user
+                    ? "Continue as guest"
+                    : "Back to home"}
+              </button>
+            </>
+          ) : (
+            <>
+              <label>
+                Your name
+                <input
+                  autoFocus
+                  required
+                  maxLength={30}
+                  value={name}
+                  placeholder="Display name"
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              {mode === "Join" && (
+                <label>
+                  Room code
+                  <input
+                    required
+                    placeholder="Paste a code or invite link"
+                    value={code}
+                    onChange={(e) =>
+                      setCode(e.target.value.split("/join/").pop() || "")
+                    }
+                  />
+                </label>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <button
+                className="primary"
+                disabled={
+                  busy || !name.trim() || (mode === "Join" && !code.trim())
                 }
-              />
-            </label>
+              >
+                {busy ? "Connecting…" : mode + " room"}
+                <ArrowRight />
+              </button>
+              <small>
+                Anyone with the link can edit. Keep it private.{" "}
+                {(!user || user.is_anonymous) &&
+                  "Clearing browser data removes your guest identity."}
+              </small>
+              {(!user || user.is_anonymous) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="switchAccount"
+                  onClick={() => {
+                    remember(mode);
+                    authFail("");
+                    open("Account");
+                  }}
+                >
+                  Sign in with GitHub or Google
+                </button>
+              )}
+            </>
           )}
-          {error && <p role="alert">{error}</p>}
-          <button
-            className="primary"
-            disabled={busy || !name.trim() || (mode === "Join" && !code.trim())}
-          >
-            {busy ? "Connecting…" : mode + " room"}
-            <ArrowRight />
-          </button>
-          <small>
-            Anyone with the link can edit. Keep it private. Clearing browser
-            data removes your guest identity.
-          </small>
         </form>
       </dialog>
     </div>

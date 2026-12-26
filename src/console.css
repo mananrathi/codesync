@@ -1,0 +1,145 @@
+.console {
+  background: var(--bg);
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+.consoleBar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 12px;
+  background: var(--panel);
+}
+.consoleBar button {
+  background: none;
+  border: none;
+  padding: 0 8px;
+  height: 33px;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--muted);
+}
+.consoleBar button[aria-pressed="true"],
+.consoleBar button:hover {
+  color: var(--accent);
+  background: #aa88ff12;
+}
+.consoleBar svg {
+  width: 16px;
+  height: 16px;
+}
+.consoleBar button.run,
+.consoleBar button.stop {
+  background: #70e1c0;
+  color: #101f1b;
+  padding: 0 16px;
+  border-radius: 8px;
+}
+.consoleBar button.stop {
+  background: #ffa6a6;
+}
+.consoleBody {
+  height: clamp(100px, 21dvh, 230px);
+  padding: 12px 20px;
+  overflow: auto;
+  font:
+    14px/1.6 "JetBrains Mono Variable",
+    monospace;
+}
+.consoleBody pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  margin: 6px 0;
+}
+.consoleBody textarea {
+  background: none;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  height: 96%;
+  border: none;
+  resize: none;
+}
+.consoleBody .meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.consoleBody .done.meta {
+  color: var(--green);
+}
+.consoleBody .error {
+  color: #fc9299;
+}
+.light .consoleBody .error {
+  color: #a41038;
+}
+.tools select {
+  font:
+    600 13px "Plus Jakarta Sans Variable",
+    sans-serif;
+  background: var(--panel);
+  color: var(--fg);
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  max-width: 118px;
+}
+@media (max-width: 600px) {
+  .consoleBar {
+    padding: 4px;
+    gap: 0;
+  }
+  .consoleBar button {
+    padding: 0 6px;
+  }
+  .consoleBar button[aria-pressed] svg,
+  .tools b svg {
+    display: none;
+  }
+  .consoleBar button.run,
+  .consoleBar button.stop {
+    padding: 0 10px;
+  }
+  .tools {
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .tools b {
+    font-size: 12px;
+    padding-right: 0;
+  }
+  .tools select {
+    max-width: 95px;
+  }
+  .work .tools .peer {
+    font-size: 10px;
+    padding: 0 4px;
+  }
+  .consoleBody {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .consoleBody textarea {
+    font-size: 16px;
+  }
+}
+@media (max-height: 530px) {
+  .consoleBody {
+    height: 70px;
+  }
+  .work header {
+    min-height: 46px;
+  }
+  .tools {
+    height: 40px;
+  }
+  .work aside {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .work .desk aside { flex: none; }
+  .work .pane { min-height: 0; }
+  .work .tools, .work .console, .work .status { flex-shrink: 0; }
+}

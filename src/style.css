@@ -583,3 +583,7 @@ footer small {
     flex-basis: auto;
   }
 }
+.page .policyLinks{display:flex;flex-basis:100%;gap:20px;margin:9px 0;font-size:14px}
+.page .policyLinks a,.authChoices .loginPrivacy a{display:inline;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.authChoices small.loginPrivacy{margin:16px 0;line-height:1.6}
+@media(max-width:760px){.page .policyLinks{flex-basis:auto}}

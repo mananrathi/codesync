@@ -1,0 +1,205 @@
+.page nav .accountButton {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.accountButton span,
+.history .row b {
+  white-space: nowrap;
+  max-width: 145px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.authChoices button,
+.roomList button {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--bg);
+  height: 44px;
+}
+.authChoices b {
+  font-size: 19px;
+}
+.authChoices button:disabled {
+  cursor: default;
+}
+.authChoices .linkOption {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 650;
+}
+.linkOption input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.authChoices small,
+.history small {
+  margin: 6px 0;
+}
+.history {
+  margin-top: 18px;
+}
+.history .row button {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.history h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--accent);
+  margin: 20px 0 4px;
+}
+.roomList {
+  max-height: 28vh;
+  overflow: auto;
+}
+.roomList button {
+  text-align: left;
+  height: auto;
+  justify-content: space-between;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.roomList button small {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+.page dialog .switchAccount {
+  width: 100%;
+  margin-top: 12px;
+  border: none;
+  height: 30px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.page dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+@media (max-width: 650px) {
+  .page nav > a {
+    display: none;
+  }
+  .page nav {
+    gap: 7px;
+  }
+  .page nav .accountButton {
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .accountButton span {
+    max-width: 78px;
+  }
+  .page dialog {
+    padding: 20px;
+  }
+}
+@media (max-width: 370px) {
+  .accountButton svg {
+    display: none;
+  }
+}
+.page dialog.dashboard {
+  width: min(94%, 640px);
+}
+.filters,
+.shelves article,
+.roster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.shelves {
+  max-height: 35dvh;
+  overflow: auto;
+}
+.shelves article {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 8px;
+  gap: 3px;
+}
+.dashboard .history button,
+.accessPanel button {
+  font-size: 12px;
+  height: 36px;
+  padding: 0 9px;
+}
+.dashboard .history button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.dashboard .history .resume {
+  flex: 1;
+  justify-content: space-between;
+  min-width: 115px;
+  font-size: 15px;
+  height: auto;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: none;
+  padding: 9px;
+}
+.resume small {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.resume svg {
+  flex-shrink: 0;
+}
+.accessPanel {
+  max-height: 85dvh;
+  overflow: auto;
+  width: min(94%, 490px);
+  overflow-wrap: anywhere;
+}
+.accessPanel small,
+.roster span {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.roster {
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.roster b {
+  flex: 1;
+  min-width: 80px;
+}
+.roster span {
+  display: block;
+  font-size: 12px;
+}
+.accessPanel .danger {
+  color: #e76074;
+}
+@media (max-width: 600px) {
+  .work header {
+    gap: 5px;
+    padding: 0 6px;
+  }
+  .work header button {
+    padding: 0 7px;
+  }
+  .work header .brand {
+    display: none;
+  }
+  .accessPanel {
+    padding: 16px;
+  }
+  .dashboard .history .resume {
+    flex-basis: 100%;
+  }
+}

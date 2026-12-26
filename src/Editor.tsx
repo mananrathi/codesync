@@ -1,3 +1,6 @@
+import { manualCopy, ask } from "./feedback";
+import Chat from "./Chat";
+import { MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -8,12 +11,24 @@ import {
   WrapText,
   Users,
 } from "lucide-react";
+import { Console, languages, type Language } from "./Console";
 import * as monaco from "monaco-editor";
 import Worker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { MonacoBinding } from "y-monaco";
 import { connect } from "./collaboration/provider";
-self.MonacoEnvironment = { getWorker: () => new Worker() };
-export type Room = { room_id: string; code: string; role: string };
+import TSWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
+self.MonacoEnvironment = {
+  getWorker: (_, label) =>
+    label === "javascript" || label === "typescript"
+      ? new TSWorker()
+      : new Worker(),
+};
+export type Room = {
+  room_id: string;
+  code: string;
+  role: string;
+  epoch?: string;
+};
 
 type Peer = { id: number; name: string; hue: number };
 export default function Editor({
@@ -29,6 +44,13 @@ export default function Editor({
   name: string;
   leave: () => void;
 }) {
+  const [language, setLanguage] = useState<Language>("python");
+  const choose = useRef<(value: Language) => void>();
+  const fileName = "main." + languages[language][1];
+  const [chatOpen, openChat] = useState(() => window.innerWidth > 760);
+  const [unread, countUnread] = useState(0);
+  const [revision, refresh] = useState(0);
+  const notifyChat = useRef<() => void>();
   const [active, setActive] = useState<Peer | null>(null);
   const [hovered, setHovered] = useState<Peer | null>(null);
   const badge = hovered ?? active;
@@ -46,7 +68,14 @@ export default function Editor({
   const [copied, notify] = useState(false);
   useEffect(() => {
     const edit = room.role !== "viewer";
-    const p = connect(room.room_id, edit, setStatus);
+    const p = connect(
+      room.room_id,
+      edit,
+      setStatus,
+      () => refresh((n) => n + 1),
+      room.epoch,
+    );
+    notifyChat.current = p.notifyChat;
     const editor = monaco.editor.create(el.current!, {
       fontSize: 15,
       lineHeight: 26,
@@ -60,6 +89,20 @@ export default function Editor({
       minimap: { enabled: false },
     });
     instance.current = editor;
+    const settings = p.doc.getMap<string>("settings");
+    const syncLanguage = () => {
+      const lang = settings.get("language");
+      if (lang && Object.hasOwn(languages, lang)) {
+        setLanguage(lang as Language);
+        monaco.editor.setModelLanguage(editor.getModel()!, lang);
+      }
+    };
+    syncLanguage();
+    settings.observe(syncLanguage);
+    choose.current = (lang) => {
+      if (edit) settings.set("language", lang);
+    };
+
     editor.onDidChangeCursorPosition(({ position: p }) =>
       pos("Ln " + p.lineNumber + ", Col " + p.column),
     );
@@ -156,11 +199,12 @@ export default function Editor({
       window.clearTimeout(activeTimer);
       surface.removeEventListener("pointermove", hover);
       surface.removeEventListener("pointerleave", clearHover);
+      settings.unobserve(syncLanguage);
       binding.destroy();
       p.destroy();
       editor.dispose();
     };
-  }, [room, name]);
+  }, [room.room_id, room.role, room.epoch, name]);
   useEffect(() => {
     monaco.editor.defineTheme("sync", {
       base: "vs-dark",
@@ -184,7 +228,7 @@ export default function Editor({
       notify(true);
       setTimeout(() => notify(false), 2000);
     } catch {
-      prompt("Copy this invitation", location.href);
+      void manualCopy("Copy this invitation", location.href);
     }
   }
   function download() {
@@ -192,7 +236,7 @@ export default function Editor({
     link.href = URL.createObjectURL(
       new Blob([instance.current?.getValue() || ""], { type: "text/plain" }),
     );
-    link.download = "main.py";
+    link.download = fileName;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   }
@@ -215,6 +259,16 @@ export default function Editor({
         <code className="roomid">{room.code}</code>
         <span className="spacer" />
         {toggle}
+        <button
+          className="chatToggle"
+          aria-label="Room chat"
+          title="Room chat"
+          aria-expanded={chatOpen}
+          onClick={() => openChat(!chatOpen)}
+        >
+          <MessageSquare />
+          {unread > 0 && <small>{unread}</small>}
+        </button>
         <button className="primary" onClick={share}>
           {copied ? <Check /> : <Link2 />}
           {copied ? "Copied" : "Invite"}
@@ -222,10 +276,14 @@ export default function Editor({
         <button
           aria-label="Leave room"
           title="Leave room"
-          onClick={() => {
+          onClick={async () => {
             if (
               status === "Saved" ||
-              confirm("Some edits may still be unsaved. Leave anyway?")
+              (await ask(
+                "Leave editor?",
+                "Some edits may still be unsaved.",
+                "Leave anyway",
+              ))
             )
               leave();
           }}
@@ -237,8 +295,21 @@ export default function Editor({
         <div className="pane">
           <div className="tools">
             <b>
-              <CodeXml /> main.py
+              <CodeXml /> {fileName}
             </b>
+            <select
+              aria-label="Room language"
+              title="Changes highlighting for everyone. Keeps your code."
+              value={language}
+              disabled={room.role === "viewer"}
+              onChange={(e) => choose.current?.(e.target.value as Language)}
+            >
+              {Object.entries(languages).map(([value, [label]]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
             <span
               className={"peer" + (badge ? " visible" : "")}
               title={badge?.name}
@@ -260,27 +331,43 @@ export default function Editor({
             </button>
             <button
               className="icon"
-              title="Download main.py"
-              aria-label="Download main.py"
+              title={"Download " + fileName}
+              aria-label={"Download " + fileName}
               onClick={download}
             >
               <Download />
             </button>
           </div>
           <div ref={el} className="editor" />
+          <Console
+            key={language}
+            language={language}
+            read={() => instance.current?.getValue() || ""}
+          />
         </div>
-        <aside>
-          <b>
-            <Users />
-            In room · {people.length}
-          </b>
-          {people.map((v, i) => (
-            <div key={i}>
-              <span className="dot" />
-              {v}
-            </div>
-          ))}
-        </aside>
+        <section className={"roomRail" + (chatOpen ? " expanded" : "")}>
+          <aside>
+            <b>
+              <Users />
+              In room · {people.length}
+            </b>
+            {people.map((v, i) => (
+              <div key={i}>
+                <span className="dot" />
+                {v}
+              </div>
+            ))}
+          </aside>
+          <Chat
+            room={room}
+            name={name}
+            visible={chatOpen}
+            close={() => openChat(false)}
+            count={countUnread}
+            revision={revision}
+            notify={() => notifyChat.current?.()}
+          />
+        </section>
       </section>
       <div className="status">
         <span role="status">
@@ -289,7 +376,7 @@ export default function Editor({
         </span>
         <span className="spacer" />
         {position}
-        <span>Python</span>
+        <span>{languages[language][0]}</span>
       </div>
     </main>
   );
