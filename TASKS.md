@@ -1,0 +1,9 @@
+- [x] Guest sign-in, create/join room, invite link, size limit
+- [x] Live editing, cursors, saving, RLS (needs testing on a real Supabase project)
+- [ ] Landing page, design system, Tailwind, themes
+- [ ] Google/GitHub login, dashboard, invite revocation, member management
+- [ ] Files and folders, tabs, ZIP, workspace panels
+- [ ] Chat
+- [ ] Sandboxed Python/JavaScript execution
+- [ ] Version history, snapshots
+- [ ] Vitest/Playwright tests, ARCHITECTURE.md, SECURITY.md
